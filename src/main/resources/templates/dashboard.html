@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Analytics Dashboard — ExpenseFlow</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -20,6 +21,7 @@
         <div class="nav-links">
             <a th:href="@{/}" class="nav-link">Expenses</a>
             <a th:href="@{/dashboard}" class="nav-link active">Dashboard</a>
+            <a th:href="@{/budgets}" class="nav-link">Budgets</a>
             <button type="button" class="theme-btn" onclick="toggleTheme()" aria-label="Toggle dark mode">Theme</button>
         </div>
     </div>
@@ -29,9 +31,10 @@
     <div class="page-header">
         <div>
             <h1>Spending Dashboard</h1>
-            <p>Live category distribution and chronological monthly expense trends.</p>
+            <p>Live category insights, payment breakdowns, monthly trends, and budget alerts.</p>
         </div>
         <div class="header-actions">
+            <a th:href="@{/budgets}" class="btn btn-secondary">Manage Budgets</a>
             <a th:href="@{/export/csv}" class="btn btn-secondary">Export CSV</a>
             <a th:href="@{/add}" class="btn btn-primary">+ Add Expense</a>
         </div>
@@ -69,6 +72,36 @@
         </div>
     </section>
 
+    <!-- Budget Progress Widget -->
+    <section class="card" style="margin-bottom:1.25rem;" th:if="${!#lists.isEmpty(budgetStatuses)}">
+        <div class="card-header">
+            <h2>Monthly Budgets — <span th:text="${currentMonthLabel}">Current Month</span></h2>
+            <a th:href="@{/budgets}" class="btn btn-secondary btn-sm">Configure →</a>
+        </div>
+        <div class="card-body budget-list">
+            <div class="budget-item" th:each="b : ${budgetStatuses}">
+                <div class="budget-head">
+                    <span class="budget-title">
+                        <span th:text="${b.category}">Overall</span>
+                        <span th:if="${b.state == 'OVER'}" class="status-tag status-over">Over Budget</span>
+                        <span th:if="${b.state == 'WARN'}" class="status-tag status-warn">Near Limit</span>
+                        <span th:if="${b.state == 'OK'}" class="status-tag status-ok">On Track</span>
+                    </span>
+                    <span class="budget-nums">
+                        <strong>₹<span th:text="${#numbers.formatDecimal(b.spent, 1, 'COMMA', 2, 'POINT')}">0</span></strong>
+                        / ₹<span th:text="${#numbers.formatDecimal(b.limit, 1, 'COMMA', 2, 'POINT')}">0</span>
+                        (<span th:text="${b.percentUsed}">0</span>%)
+                    </span>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill"
+                         th:classappend="${b.state == 'OVER'} ? ' progress-over' : (${b.state == 'WARN'} ? ' progress-warn' : ' progress-ok')"
+                         th:style="'width:' + ${b.barWidth} + '%'"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
     <div th:if="${count == 0}" class="card">
         <div class="empty-state">
             <h3>No spending data yet</h3>
@@ -93,29 +126,57 @@
             </div>
         </div>
 
-        <div class="card">
-            <div class="card-header"><h2>Spending by Category</h2></div>
-            <div class="table-wrap">
-                <table>
-                    <thead>
-                    <tr>
-                        <th>Category</th>
-                        <th style="text-align:right;">Total Spent</th>
-                        <th style="text-align:right;">Share</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    <tr th:each="entry : ${categoryTotals}">
-                        <td><span class="pill" th:text="${entry.key}">Category</span></td>
-                        <td class="amount-cell" style="text-align:right;">
-                            ₹<span th:text="${#numbers.formatDecimal(entry.value, 1, 'COMMA', 2, 'POINT')}">0.00</span>
-                        </td>
-                        <td class="tabular" style="text-align:right; color:var(--text-secondary);">
-                            <span th:text="${total.signum() > 0 ? #numbers.formatDecimal(entry.value.multiply(100).divide(total, 1, T(java.math.RoundingMode).HALF_UP), 1, 1) : '0.0'}">0.0</span>%
-                        </td>
-                    </tr>
-                    </tbody>
-                </table>
+        <div class="grid-2" style="margin-bottom:0;">
+            <div class="card">
+                <div class="card-header"><h2>Spending by Category</h2></div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th style="text-align:right;">Total Spent</th>
+                            <th style="text-align:right;">Share</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="entry : ${categoryTotals}">
+                            <td><span class="pill" th:text="${entry.key}">Category</span></td>
+                            <td class="amount-cell" style="text-align:right;">
+                                ₹<span th:text="${#numbers.formatDecimal(entry.value, 1, 'COMMA', 2, 'POINT')}">0.00</span>
+                            </td>
+                            <td class="tabular" style="text-align:right; color:var(--text-secondary);">
+                                <span th:text="${total.signum() > 0 ? #numbers.formatDecimal(entry.value.multiply(100).divide(total, 1, T(java.math.RoundingMode).HALF_UP), 1, 1) : '0.0'}">0.0</span>%
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header"><h2>By Payment Method</h2></div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Method</th>
+                            <th style="text-align:right;">Total Spent</th>
+                            <th style="text-align:right;">Share</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="entry : ${paymentMethodTotals}">
+                            <td><span class="pill pill-muted" th:text="${entry.key}">UPI</span></td>
+                            <td class="amount-cell" style="text-align:right;">
+                                ₹<span th:text="${#numbers.formatDecimal(entry.value, 1, 'COMMA', 2, 'POINT')}">0.00</span>
+                            </td>
+                            <td class="tabular" style="text-align:right; color:var(--text-secondary);">
+                                <span th:text="${total.signum() > 0 ? #numbers.formatDecimal(entry.value.multiply(100).divide(total, 1, T(java.math.RoundingMode).HALF_UP), 1, 1) : '0.0'}">0.0</span>%
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </div>

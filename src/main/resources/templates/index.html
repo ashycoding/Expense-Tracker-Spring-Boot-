@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ExpenseFlow — Personal Expense Tracker</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -19,6 +20,7 @@
         <div class="nav-links">
             <a th:href="@{/}" class="nav-link active">Expenses</a>
             <a th:href="@{/dashboard}" class="nav-link">Dashboard</a>
+            <a th:href="@{/budgets}" class="nav-link">Budgets</a>
             <button type="button" class="theme-btn" onclick="toggleTheme()" aria-label="Toggle dark mode">Theme</button>
         </div>
     </div>
@@ -28,11 +30,13 @@
     <div class="page-header">
         <div>
             <h1>Expenses</h1>
-            <p>Track spending, filter by category or date, and export clean CSV reports.</p>
+            <p>Track spending, monitor monthly budgets, and export clean CSV reports.</p>
         </div>
         <div class="header-actions">
-            <a th:href="@{/export/csv}" class="btn btn-secondary">Export CSV</a>
-            <a th:href="@{/dashboard}" class="btn btn-secondary">Analytics</a>
+            <a th:href="@{/export/csv(keyword=${keyword}, category=${category}, from=${from}, to=${to})}" class="btn btn-secondary">
+                Export CSV
+            </a>
+            <a th:href="@{/budgets}" class="btn btn-secondary">Budgets</a>
             <a th:href="@{/add}" class="btn btn-primary">+ Add Expense</a>
         </div>
     </div>
@@ -58,11 +62,18 @@
     </section>
 
     <section class="card">
+        <div class="chip-row">
+            <span style="font-weight:600;">Quick range:</span>
+            <a class="chip" th:href="@{/(from=${monthStart}, to=${todayStr}, category=${category}, keyword=${keyword}, sort=${sort})}">This Month</a>
+            <a class="chip" th:href="@{/(from=${last30Start}, to=${todayStr}, category=${category}, keyword=${keyword}, sort=${sort})}">Last 30 Days</a>
+            <a class="chip" th:href="@{/(category=${category}, keyword=${keyword}, sort=${sort})}">All Time</a>
+        </div>
+
         <form method="get" th:action="@{/}" class="toolbar">
             <div class="field">
                 <label for="f-keyword">Search</label>
                 <input id="f-keyword" type="text" name="keyword" class="input"
-                       placeholder="Description or category..." th:value="${keyword}">
+                       placeholder="Description, category, or payment..." th:value="${keyword}">
             </div>
             <div class="field">
                 <label for="f-category">Category</label>
@@ -86,6 +97,7 @@
                     <option value="date" th:selected="${sort == 'date'}">Date</option>
                     <option value="amount" th:selected="${sort == 'amount'}">Amount</option>
                     <option value="category" th:selected="${sort == 'category'}">Category</option>
+                    <option value="paymentMethod" th:selected="${sort == 'paymentMethod'}">Payment</option>
                     <option value="description" th:selected="${sort == 'description'}">Description</option>
                 </select>
             </div>
@@ -108,6 +120,7 @@
                 <tr>
                     <th>Description</th>
                     <th>Category</th>
+                    <th>Payment</th>
                     <th>Date</th>
                     <th style="text-align:right;">Amount</th>
                     <th style="text-align:right;">Actions</th>
@@ -117,6 +130,7 @@
                 <tr th:each="expense : ${expenses}">
                     <td style="font-weight:500;" th:text="${expense.description}">Sample</td>
                     <td><span class="pill" th:text="${expense.category}">Food</span></td>
+                    <td><span class="pill pill-muted" th:text="${expense.paymentMethod ?: 'UPI'}">UPI</span></td>
                     <td class="tabular" th:text="${#temporals.format(expense.date, 'MMM dd, yyyy')}">Jan 01, 2026</td>
                     <td class="amount-cell" style="text-align:right;">
                         ₹<span th:text="${#numbers.formatDecimal(expense.amount, 1, 'COMMA', 2, 'POINT')}">0.00</span>
@@ -156,7 +170,7 @@
 </main>
 
 <footer class="footer">
-    ExpenseFlow · Spring Boot · JPA · Thymeleaf · REST API available at <code>/api/expenses</code>
+    ExpenseFlow · Spring Boot · JPA · Thymeleaf · REST APIs at <code>/api/expenses</code> &amp; <code>/api/budgets</code>
 </footer>
 
 <script th:src="@{/js/theme.js}"></script>

@@ -38,6 +38,10 @@ public class Expense {
     @Column(nullable = false, length = 50)
     private String category;
 
+    @Size(max = 30, message = "Payment method cannot exceed 30 characters")
+    @Column(name = "payment_method", length = 30)
+    private String paymentMethod = "UPI";
+
     @NotNull(message = "Date is required")
     @PastOrPresent(message = "Expense date cannot be in the future")
     @DateTimeFormat(pattern = "yyyy-MM-dd")
@@ -54,9 +58,14 @@ public class Expense {
     }
 
     public Expense(String description, BigDecimal amount, String category, LocalDate date) {
+        this(description, amount, category, "UPI", date);
+    }
+
+    public Expense(String description, BigDecimal amount, String category, String paymentMethod, LocalDate date) {
         this.description = description;
         this.amount = amount;
         this.category = category;
+        this.paymentMethod = paymentMethod;
         this.date = date;
     }
 
@@ -65,62 +74,43 @@ public class Expense {
         Instant now = Instant.now();
         this.createdAt = now;
         this.updatedAt = now;
-        if (this.description != null) this.description = this.description.trim();
-        if (this.category != null) this.category = this.category.trim();
+        normalize();
     }
 
     @PreUpdate
     protected void onUpdate() {
         this.updatedAt = Instant.now();
+        normalize();
+    }
+
+    private void normalize() {
         if (this.description != null) this.description = this.description.trim();
         if (this.category != null) this.category = this.category.trim();
+        if (this.paymentMethod == null || this.paymentMethod.isBlank()) {
+            this.paymentMethod = "UPI";
+        } else {
+            this.paymentMethod = this.paymentMethod.trim();
+        }
     }
 
-    public Long getId() {
-        return id;
-    }
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
 
-    public void setId(Long id) {
-        this.id = id;
-    }
+    public String getDescription() { return description; }
+    public void setDescription(String description) { this.description = description; }
 
-    public String getDescription() {
-        return description;
-    }
+    public BigDecimal getAmount() { return amount; }
+    public void setAmount(BigDecimal amount) { this.amount = amount; }
 
-    public void setDescription(String description) {
-        this.description = description;
-    }
+    public String getCategory() { return category; }
+    public void setCategory(String category) { this.category = category; }
 
-    public BigDecimal getAmount() {
-        return amount;
-    }
+    public String getPaymentMethod() { return paymentMethod; }
+    public void setPaymentMethod(String paymentMethod) { this.paymentMethod = paymentMethod; }
 
-    public void setAmount(BigDecimal amount) {
-        this.amount = amount;
-    }
+    public LocalDate getDate() { return date; }
+    public void setDate(LocalDate date) { this.date = date; }
 
-    public String getCategory() {
-        return category;
-    }
-
-    public void setCategory(String category) {
-        this.category = category;
-    }
-
-    public LocalDate getDate() {
-        return date;
-    }
-
-    public void setDate(LocalDate date) {
-        this.date = date;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
-
-    public Instant getUpdatedAt() {
-        return updatedAt;
-    }
+    public Instant getCreatedAt() { return createdAt; }
+    public Instant getUpdatedAt() { return updatedAt; }
 }

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monthly Budgets — ExpenseFlow</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<nav class="navbar">
+    <div class="navbar-inner">
+        <a th:href="@{/}" class="brand">
+            <span class="brand-badge">₹</span>
+            <span>ExpenseFlow</span>
+        </a>
+        <div class="nav-links">
+            <a th:href="@{/}" class="nav-link">Expenses</a>
+            <a th:href="@{/dashboard}" class="nav-link">Dashboard</a>
+            <a th:href="@{/budgets}" class="nav-link active">Budgets</a>
+            <button type="button" class="theme-btn" onclick="toggleTheme()" aria-label="Toggle dark mode">Theme</button>
+        </div>
+    </div>
+</nav>
+
+<main class="container">
+    <div class="page-header">
+        <div>
+            <h1>Monthly Budgets</h1>
+            <p>Set spending limits for <strong th:text="${monthLabel}">this month</strong> and spot overspending early.</p>
+        </div>
+        <div class="header-actions">
+            <a th:href="@{/dashboard}" class="btn btn-secondary">View Dashboard</a>
+        </div>
+    </div>
+
+    <div th:if="${successMessage}" class="alert alert-success" role="status" th:text="${successMessage}"></div>
+
+    <div class="grid-2" style="grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); align-items: start;">
+        <section class="card">
+            <div class="card-header">
+                <h2>Budget Progress (<span th:text="${monthLabel}">Month</span>)</h2>
+            </div>
+            <div th:if="${#lists.isEmpty(statuses)}" class="empty-state">
+                <h3>No budgets configured</h3>
+                <p>Add an Overall or category budget on the right to start tracking monthly limits.</p>
+            </div>
+            <div th:unless="${#lists.isEmpty(statuses)}" class="card-body budget-list">
+                <div class="budget-item" th:each="b : ${statuses}"
+                     style="padding-bottom:1rem; border-bottom:1px solid var(--border);">
+                    <div class="budget-head">
+                        <span class="budget-title">
+                            <span th:text="${b.category}">Overall</span>
+                            <span th:if="${b.state == 'OVER'}" class="status-tag status-over">Over Budget</span>
+                            <span th:if="${b.state == 'WARN'}" class="status-tag status-warn">Near Limit</span>
+                            <span th:if="${b.state == 'OK'}" class="status-tag status-ok">On Track</span>
+                        </span>
+                        <div style="display:flex; align-items:center; gap:0.625rem;">
+                            <span class="budget-nums">
+                                <strong>₹<span th:text="${#numbers.formatDecimal(b.spent, 1, 'COMMA', 2, 'POINT')}">0</span></strong>
+                                / ₹<span th:text="${#numbers.formatDecimal(b.limit, 1, 'COMMA', 2, 'POINT')}">0</span>
+                            </span>
+                            <form th:action="@{/budgets/{id}/delete(id=${b.id})}" method="post"
+                                  onsubmit="return confirm('Remove this budget limit?');">
+                                <button type="submit" class="btn btn-danger-outline btn-sm">Remove</button>
+                            </form>
+                        </div>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill"
+                             th:classappend="${b.state == 'OVER'} ? ' progress-over' : (${b.state == 'WARN'} ? ' progress-warn' : ' progress-ok')"
+                             th:style="'width:' + ${b.barWidth} + '%'"></div>
+                    </div>
+                    <div class="kpi-sub tabular">
+                        <span th:text="${b.percentUsed}">0</span>% used ·
+                        <span th:if="${b.remaining.signum() >= 0}">
+                            ₹<span th:text="${#numbers.formatDecimal(b.remaining, 1, 'COMMA', 2, 'POINT')}">0</span> remaining
+                        </span>
+                        <span th:if="${b.remaining.signum() < 0}" style="color:var(--danger); font-weight:600;">
+                            Exceeded by ₹<span th:text="${#numbers.formatDecimal(b.remaining.abs(), 1, 'COMMA', 2, 'POINT')}">0</span>
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <aside class="card">
+            <div class="card-header">
+                <h3>Set / Update Budget Limit</h3>
+            </div>
+            <form th:action="@{/budgets}" th:object="${budget}" method="post" novalidate>
+                <div class="card-body form-stack">
+                    <div class="field">
+                        <label for="b-category">Scope / Category *</label>
+                        <select id="b-category" th:field="*{category}" class="select" required>
+                            <option th:each="cat : ${budgetCategories}" th:value="${cat}" th:text="${cat}"></option>
+                        </select>
+                        <span class="field-error" th:if="${#fields.hasErrors('category')}" th:errors="*{category}"></span>
+                    </div>
+
+                    <div class="field">
+                        <label for="b-limit">Monthly Limit (₹) *</label>
+                        <input id="b-limit" type="number" step="0.01" min="1" th:field="*{monthlyLimit}" class="input tabular"
+                               th:classappend="${#fields.hasErrors('monthlyLimit')} ? ' input-invalid'"
+                               placeholder="e.g. 5000.00" required>
+                        <span class="field-error" th:if="${#fields.hasErrors('monthlyLimit')}" th:errors="*{monthlyLimit}"></span>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <button type="submit" class="btn btn-primary" style="width:100%;">Save Monthly Budget</button>
+                </div>
+            </form>
+        </aside>
+    </div>
+</main>
+
+<script th:src="@{/js/theme.js}"></script>
+</body>
+</html>

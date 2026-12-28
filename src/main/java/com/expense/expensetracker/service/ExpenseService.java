@@ -26,6 +26,10 @@ public class ExpenseService {
             "Food", "Travel", "Shopping", "Utilities", "Health", "Education", "Entertainment", "Others"
     );
 
+    public static final List<String> PAYMENT_METHODS = List.of(
+            "UPI", "Credit Card", "Debit Card", "Net Banking", "Cash"
+    );
+
     private static final DateTimeFormatter MONTH_LABEL_FMT = DateTimeFormatter.ofPattern("MMM yyyy", Locale.ENGLISH);
 
     private final ExpenseRepository expenseRepository;
@@ -53,6 +57,7 @@ public class ExpenseService {
             case "amount" -> "amount";
             case "category" -> "category";
             case "description" -> "description";
+            case "paymentMethod" -> "paymentMethod";
             default -> "date";
         };
         Sort.Direction direction = "asc".equalsIgnoreCase(sortDir) ? Sort.Direction.ASC : Sort.Direction.DESC;
@@ -92,6 +97,7 @@ public class ExpenseService {
         existing.setDescription(updated.getDescription());
         existing.setAmount(updated.getAmount().setScale(2, RoundingMode.HALF_UP));
         existing.setCategory(updated.getCategory());
+        existing.setPaymentMethod(updated.getPaymentMethod());
         existing.setDate(updated.getDate());
         return expenseRepository.save(existing);
     }
@@ -131,7 +137,13 @@ public class ExpenseService {
             }
         }
 
-        // Chronological YearMonth aggregation (avoids alphabetical sorting & cross-year merging)
+        Map<String, BigDecimal> paymentMethodTotals = new LinkedHashMap<>();
+        for (Object[] row : expenseRepository.aggregateByPaymentMethod()) {
+            String method = row[0] == null ? "UPI" : String.valueOf(row[0]);
+            BigDecimal sum = row[1] instanceof BigDecimal bd ? bd : new BigDecimal(String.valueOf(row[1]));
+            paymentMethodTotals.put(method, sum.setScale(2, RoundingMode.HALF_UP));
+        }
+
         Map<YearMonth, BigDecimal> byYearMonth = new TreeMap<>();
         for (Expense e : expenseRepository.findAllByOrderByDateAscIdAsc()) {
             if (e.getDate() != null && e.getAmount() != null) {
@@ -148,18 +160,26 @@ public class ExpenseService {
         Expense mostRecent = expenseRepository.findTopByOrderByDateDescIdDesc();
         Expense highest = expenseRepository.findTopByOrderByAmountDescIdDesc();
 
-        return new DashboardSummary(total, average, count, categoryTotals, monthlyTotals, mostRecent, highest, mostFrequentCategory);
+        return new DashboardSummary(
+                total, average, count, categoryTotals, paymentMethodTotals, monthlyTotals,
+                mostRecent, highest, mostFrequentCategory
+        );
     }
 
     public void exportToCSV(PrintWriter writer) {
-        List<Expense> expenses = getAllExpenses();
-        writer.println("ID,Description,Amount,Category,Date");
+        exportToCSV(writer, null, null, null, null);
+    }
+
+    public void exportToCSV(PrintWriter writer, String keyword, String category, LocalDate from, LocalDate to) {
+        List<Expense> expenses = findExpenses(keyword, category, from, to, "date", "desc", 0, 100).getContent();
+        writer.println("ID,Description,Amount,Category,PaymentMethod,Date");
         for (Expense e : expenses) {
-            writer.printf("%d,%s,%s,%s,%s%n",
+            writer.printf("%d,%s,%s,%s,%s,%s%n",
                     e.getId() != null ? e.getId() : 0L,
                     csvCell(e.getDescription()),
                     e.getAmount() != null ? e.getAmount().setScale(2, RoundingMode.HALF_UP).toPlainString() : "0.00",
                     csvCell(e.getCategory()),
+                    csvCell(e.getPaymentMethod()),
                     e.getDate() != null ? e.getDate().toString() : ""
             );
         }
@@ -185,6 +205,7 @@ public class ExpenseService {
             BigDecimal average,
             long count,
             Map<String, BigDecimal> categoryTotals,
+            Map<String, BigDecimal> paymentMethodTotals,
             Map<String, BigDecimal> monthlyTotals,
             Expense mostRecent,
             Expense highest,

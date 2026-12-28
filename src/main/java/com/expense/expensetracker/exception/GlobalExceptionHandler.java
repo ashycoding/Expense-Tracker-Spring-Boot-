@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -64,6 +65,15 @@ public class GlobalExceptionHandler {
                     .body(errorBody(405, "METHOD_NOT_ALLOWED", msg, null));
         }
         return errorView(HttpStatus.METHOD_NOT_ALLOWED, "Method Not Allowed", msg);
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    public Object handleNoResource(NoResourceFoundException ex, HttpServletRequest req) {
+        if (isApiRequest(req)) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(errorBody(404, "NOT_FOUND", "Endpoint not found", null));
+        }
+        return errorView(HttpStatus.NOT_FOUND, "Page Not Found", "The requested page could not be found.");
     }
 
     @ExceptionHandler(Exception.class)

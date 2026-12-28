@@ -19,7 +19,8 @@ public interface ExpenseRepository extends JpaRepository<Expense, Long> {
             SELECT e FROM Expense e
             WHERE (:keyword IS NULL OR :keyword = '' OR
                    LOWER(e.description) LIKE LOWER(CONCAT('%', :keyword, '%')) OR
-                   LOWER(e.category) LIKE LOWER(CONCAT('%', :keyword, '%')))
+                   LOWER(e.category) LIKE LOWER(CONCAT('%', :keyword, '%')) OR
+                   LOWER(COALESCE(e.paymentMethod, '')) LIKE LOWER(CONCAT('%', :keyword, '%')))
               AND (:category IS NULL OR :category = '' OR LOWER(e.category) = LOWER(:category))
               AND (:from IS NULL OR e.date >= :from)
               AND (:to IS NULL OR e.date <= :to)
@@ -36,7 +37,8 @@ public interface ExpenseRepository extends JpaRepository<Expense, Long> {
             SELECT COALESCE(SUM(e.amount), 0) FROM Expense e
             WHERE (:keyword IS NULL OR :keyword = '' OR
                    LOWER(e.description) LIKE LOWER(CONCAT('%', :keyword, '%')) OR
-                   LOWER(e.category) LIKE LOWER(CONCAT('%', :keyword, '%')))
+                   LOWER(e.category) LIKE LOWER(CONCAT('%', :keyword, '%')) OR
+                   LOWER(COALESCE(e.paymentMethod, '')) LIKE LOWER(CONCAT('%', :keyword, '%')))
               AND (:category IS NULL OR :category = '' OR LOWER(e.category) = LOWER(:category))
               AND (:from IS NULL OR e.date >= :from)
               AND (:to IS NULL OR e.date <= :to)
@@ -48,11 +50,27 @@ public interface ExpenseRepository extends JpaRepository<Expense, Long> {
             @Param("to") LocalDate to
     );
 
+    @Query("""
+            SELECT COALESCE(SUM(e.amount), 0) FROM Expense e
+            WHERE e.date >= :from AND e.date <= :to
+            """)
+    BigDecimal sumBetween(@Param("from") LocalDate from, @Param("to") LocalDate to);
+
+    @Query("""
+            SELECT e.category, COALESCE(SUM(e.amount), 0) FROM Expense e
+            WHERE e.date >= :from AND e.date <= :to
+            GROUP BY e.category
+            """)
+    List<Object[]> aggregateByCategoryBetween(@Param("from") LocalDate from, @Param("to") LocalDate to);
+
     @Query("SELECT COALESCE(SUM(e.amount), 0) FROM Expense e")
     BigDecimal sumAll();
 
     @Query("SELECT e.category, SUM(e.amount), COUNT(e) FROM Expense e GROUP BY e.category ORDER BY SUM(e.amount) DESC")
     List<Object[]> aggregateByCategory();
+
+    @Query("SELECT COALESCE(e.paymentMethod, 'UPI'), SUM(e.amount) FROM Expense e GROUP BY COALESCE(e.paymentMethod, 'UPI') ORDER BY SUM(e.amount) DESC")
+    List<Object[]> aggregateByPaymentMethod();
 
     List<Expense> findAllByOrderByDateAscIdAsc();
 

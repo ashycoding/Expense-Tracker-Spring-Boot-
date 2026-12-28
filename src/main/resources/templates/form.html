@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title th:text="${isEdit ? 'Edit Expense — ExpenseFlow' : 'Add Expense — ExpenseFlow'}">Expense Form</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -19,6 +20,7 @@
         <div class="nav-links">
             <a th:href="@{/}" class="nav-link">Expenses</a>
             <a th:href="@{/dashboard}" class="nav-link">Dashboard</a>
+            <a th:href="@{/budgets}" class="nav-link">Budgets</a>
             <button type="button" class="theme-btn" onclick="toggleTheme()" aria-label="Toggle dark mode">Theme</button>
         </div>
     </div>
@@ -62,14 +64,23 @@
                     </div>
                 </div>
 
-                <div class="field">
-                    <label for="category">Category *</label>
-                    <select id="category" th:field="*{category}" class="select"
-                            th:classappend="${#fields.hasErrors('category')} ? ' input-invalid'" required>
-                        <option value="" disabled>Select category</option>
-                        <option th:each="cat : ${categories}" th:value="${cat}" th:text="${cat}"></option>
-                    </select>
-                    <span class="field-error" th:if="${#fields.hasErrors('category')}" th:errors="*{category}"></span>
+                <div class="grid-2" style="margin-bottom:0;">
+                    <div class="field">
+                        <label for="category">Category *</label>
+                        <select id="category" th:field="*{category}" class="select"
+                                th:classappend="${#fields.hasErrors('category')} ? ' input-invalid'" required>
+                            <option value="" disabled>Select category</option>
+                            <option th:each="cat : ${categories}" th:value="${cat}" th:text="${cat}"></option>
+                        </select>
+                        <span class="field-error" th:if="${#fields.hasErrors('category')}" th:errors="*{category}"></span>
+                    </div>
+
+                    <div class="field">
+                        <label for="paymentMethod">Payment Method</label>
+                        <select id="paymentMethod" th:field="*{paymentMethod}" class="select">
+                            <option th:each="pm : ${paymentMethods}" th:value="${pm}" th:text="${pm}"></option>
+                        </select>
+                    </div>
                 </div>
             </div>
 

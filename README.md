@@ -7,13 +7,28 @@ A production-ready personal expense tracking and analytics web application built
 - **Web App & API (Render):** _Add your deployed Render URL here once live_
 - **Health Check:** `<LIVE_URL>/actuator/health`
 
+## Screenshots
+
+### Expenses & Quick Filters
+![ExpenseFlow Expenses](docs/screenshots/expenses.png)
+
+### Spending Dashboard & Budget Alerts
+![ExpenseFlow Dashboard](docs/screenshots/dashboard.png)
+
+### Monthly Budgets Manager
+![ExpenseFlow Monthly Budgets](docs/screenshots/budgets.png)
+
+### Dark Mode Dashboard
+![ExpenseFlow Dark Mode Dashboard](docs/screenshots/dashboard-dark.png)
+
 ## Key Features
 
-- **Full Expense CRUD** with exact **`BigDecimal`** monetary precision (`precision=12, scale=2`) and server-side **Bean Validation**.
-- **Search, Filter, Sort & Pagination** — search across **both** description and category, filter by category and date range, sort by date/amount/category/description, with paginated results.
-- **Analytics Dashboard** — KPI cards (Total Spent, Most Recent, Highest Expense, Top Category), Chart.js Doughnut & chronological monthly Bar charts (`YearMonth`-ordered), category share table, and safe empty-state handling.
-- **REST API (`/api/expenses`)** — paginated JSON listing, summary endpoint, full CRUD, and consistent structured error responses (`400`, `404`, `500`).
-- **Safe CSV Export (`/export/csv`)** — RFC 4180 quoting with spreadsheet formula-injection neutralization (CWE-1236).
+- **Full Expense CRUD** with exact **`BigDecimal`** monetary precision (`precision=12, scale=2`), **Payment Method** tracking (`UPI`, `Credit Card`, `Debit Card`, `Net Banking`, `Cash`), and server-side **Bean Validation**.
+- **Monthly Category Budgets (`/budgets`)** — set an **Overall** or per-category monthly limit with live progress bars and **`On Track` / `Near Limit` (≥80%) / `Over Budget` (≥100%)** alerts on both the Budgets page and Dashboard.
+- **Search, Quick Date Ranges, Filter, Sort & Pagination** — search across description, category, and payment method; one-click `This Month` / `Last 30 Days` / `All Time` chips; category/date filtering; paginated results.
+- **Analytics Dashboard** — KPI cards (Total Spent, Most Recent, Highest Expense, Top Category), Chart.js Doughnut & chronological monthly Bar charts (`YearMonth`-ordered), Category & Payment Method share tables, and safe empty-state handling.
+- **REST APIs (`/api/expenses`, `/api/budgets`)** — paginated JSON listing, summary endpoint, full CRUD, budget status/upsert endpoints, and structured error responses (`400`, `404`, `405`, `500`).
+- **Filtered Formula-Safe CSV Export (`/export/csv`)** — exports matching filtered results with RFC 4180 quoting and spreadsheet formula-injection neutralization (CWE-1236).
 - **Hardened HTTP Practices** — destructive delete uses `POST /delete/{id}` (no destructive `GET`), centralized `@ControllerAdvice` error pages, `open-in-view=false`, non-root Docker image, and `/actuator/health` readiness endpoint.
 - **Persistent Dark Mode** — theme preference saved via `localStorage` with theme-aware Chart.js colors.
 - **Multi-Database Ready** — runs zero-config with **H2** (local/demo/tests), **MySQL** (`mysql` profile), or **PostgreSQL** (`prod` profile).
@@ -40,7 +55,10 @@ flowchart LR
 | `POST` | `/api/expenses` | Create expense with Bean Validation (`201 Created`) |
 | `PUT` | `/api/expenses/{id}` | Update expense |
 | `DELETE` | `/api/expenses/{id}` | Delete expense (`204 No Content`) |
-| `GET` | `/export/csv` | Download formula-safe CSV export |
+| `GET` | `/api/budgets` | Monthly budget statuses (`?month=YYYY-MM`) |
+| `PUT` | `/api/budgets` | Create or update a category/overall monthly budget |
+| `DELETE` | `/api/budgets/{id}` | Remove a monthly budget (`204 No Content`) |
+| `GET` | `/export/csv` | Download filtered, formula-safe CSV export |
 | `GET` | `/actuator/health` | Service health check |
 
 ## Local Development

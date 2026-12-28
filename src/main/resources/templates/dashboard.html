@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics Dashboard — ExpenseFlow</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<nav class="navbar">
+    <div class="navbar-inner">
+        <a th:href="@{/}" class="brand">
+            <span class="brand-badge">₹</span>
+            <span>ExpenseFlow</span>
+        </a>
+        <div class="nav-links">
+            <a th:href="@{/}" class="nav-link">Expenses</a>
+            <a th:href="@{/dashboard}" class="nav-link active">Dashboard</a>
+            <button type="button" class="theme-btn" onclick="toggleTheme()" aria-label="Toggle dark mode">Theme</button>
+        </div>
+    </div>
+</nav>
+
+<main class="container">
+    <div class="page-header">
+        <div>
+            <h1>Spending Dashboard</h1>
+            <p>Live category distribution and chronological monthly expense trends.</p>
+        </div>
+        <div class="header-actions">
+            <a th:href="@{/export/csv}" class="btn btn-secondary">Export CSV</a>
+            <a th:href="@{/add}" class="btn btn-primary">+ Add Expense</a>
+        </div>
+    </div>
+
+    <section class="kpi-grid kpi-grid-4">
+        <div class="kpi-card">
+            <div class="kpi-label">Total Spent</div>
+            <div class="kpi-value">₹<span th:text="${#numbers.formatDecimal(total, 1, 'COMMA', 2, 'POINT')}">0.00</span></div>
+            <div class="kpi-sub"><span th:text="${count}">0</span> total transactions</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Most Recent</div>
+            <div class="kpi-value" th:if="${mostRecent != null}">
+                ₹<span th:text="${#numbers.formatDecimal(mostRecent.amount, 1, 'COMMA', 2, 'POINT')}">0.00</span>
+            </div>
+            <div class="kpi-value" th:if="${mostRecent == null}">—</div>
+            <div class="kpi-sub" th:if="${mostRecent != null}"
+                 th:text="${mostRecent.description + ' · ' + #temporals.format(mostRecent.date, 'MMM dd')}"></div>
+            <div class="kpi-sub" th:if="${mostRecent == null}">No records yet</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Highest Expense</div>
+            <div class="kpi-value" th:if="${highest != null}">
+                ₹<span th:text="${#numbers.formatDecimal(highest.amount, 1, 'COMMA', 2, 'POINT')}">0.00</span>
+            </div>
+            <div class="kpi-value" th:if="${highest == null}">—</div>
+            <div class="kpi-sub" th:if="${highest != null}" th:text="${highest.description}"></div>
+            <div class="kpi-sub" th:if="${highest == null}">No records yet</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Top Category</div>
+            <div class="kpi-value" th:text="${mostFrequentCategory}">N/A</div>
+            <div class="kpi-sub">Most frequent spending group</div>
+        </div>
+    </section>
+
+    <div th:if="${count == 0}" class="card">
+        <div class="empty-state">
+            <h3>No spending data yet</h3>
+            <p>Add an expense to unlock category breakdowns and monthly trend charts.</p>
+            <a th:href="@{/add}" class="btn btn-primary btn-sm">+ Add Expense</a>
+        </div>
+    </div>
+
+    <div th:if="${count > 0}">
+        <div class="grid-2">
+            <div class="card">
+                <div class="card-header"><h2>Category Breakdown</h2></div>
+                <div class="card-body">
+                    <canvas id="categoryChart" height="220"></canvas>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header"><h2>Monthly Trend</h2></div>
+                <div class="card-body">
+                    <canvas id="monthlyChart" height="220"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><h2>Spending by Category</h2></div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Category</th>
+                        <th style="text-align:right;">Total Spent</th>
+                        <th style="text-align:right;">Share</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="entry : ${categoryTotals}">
+                        <td><span class="pill" th:text="${entry.key}">Category</span></td>
+                        <td class="amount-cell" style="text-align:right;">
+                            ₹<span th:text="${#numbers.formatDecimal(entry.value, 1, 'COMMA', 2, 'POINT')}">0.00</span>
+                        </td>
+                        <td class="tabular" style="text-align:right; color:var(--text-secondary);">
+                            <span th:text="${total.signum() > 0 ? #numbers.formatDecimal(entry.value.multiply(100).divide(total, 1, T(java.math.RoundingMode).HALF_UP), 1, 1) : '0.0'}">0.0</span>%
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script th:src="@{/js/theme.js}"></script>
+<script th:inline="javascript" th:if="${count > 0}">
+    const categoryData = /*[[${categoryTotals}]]*/ {};
+    const monthlyData = /*[[${monthlyTotals}]]*/ {};
+
+    const palette = ['#4f46e5', '#0d9488', '#f59e0b', '#e11d48', '#7c3aed', '#0284c7', '#10b981', '#64748b'];
+
+    const textColor = () => getComputedStyle(document.body).getPropertyValue('--text-secondary').trim() || '#475569';
+    const gridColor = () => getComputedStyle(document.body).getPropertyValue('--border').trim() || '#e2e8f0';
+
+    const categoryChart = new Chart(document.getElementById('categoryChart'), {
+        type: 'doughnut',
+        data: {
+            labels: Object.keys(categoryData),
+            datasets: [{
+                data: Object.values(categoryData),
+                backgroundColor: palette,
+                borderWidth: 2,
+                borderColor: 'transparent'
+            }]
+        },
+        options: {
+            responsive: true,
+            cutout: '62%',
+            plugins: {
+                legend: { position: 'bottom', labels: { color: textColor(), padding: 14 } }
+            }
+        }
+    });
+
+    const monthlyChart = new Chart(document.getElementById('monthlyChart'), {
+        type: 'bar',
+        data: {
+            labels: Object.keys(monthlyData),
+            datasets: [{
+                label: 'Spent (₹)',
+                data: Object.values(monthlyData),
+                backgroundColor: '#4f46e5',
+                borderRadius: 6,
+                maxBarThickness: 48
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { beginAtZero: true, ticks: { color: textColor() }, grid: { color: gridColor() } },
+                x: { ticks: { color: textColor() }, grid: { display: false } }
+            }
+        }
+    });
+
+    window.onThemeChange = function () {
+        categoryChart.options.plugins.legend.labels.color = textColor();
+        categoryChart.update();
+        monthlyChart.options.scales.y.ticks.color = textColor();
+        monthlyChart.options.scales.y.grid.color = gridColor();
+        monthlyChart.options.scales.x.ticks.color = textColor();
+        monthlyChart.update();
+    };
+</script>
+</body>
+</html>

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ExpenseFlow — Personal Expense Tracker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<nav class="navbar">
+    <div class="navbar-inner">
+        <a th:href="@{/}" class="brand">
+            <span class="brand-badge">₹</span>
+            <span>ExpenseFlow</span>
+        </a>
+        <div class="nav-links">
+            <a th:href="@{/}" class="nav-link active">Expenses</a>
+            <a th:href="@{/dashboard}" class="nav-link">Dashboard</a>
+            <button type="button" class="theme-btn" onclick="toggleTheme()" aria-label="Toggle dark mode">Theme</button>
+        </div>
+    </div>
+</nav>
+
+<main class="container">
+    <div class="page-header">
+        <div>
+            <h1>Expenses</h1>
+            <p>Track spending, filter by category or date, and export clean CSV reports.</p>
+        </div>
+        <div class="header-actions">
+            <a th:href="@{/export/csv}" class="btn btn-secondary">Export CSV</a>
+            <a th:href="@{/dashboard}" class="btn btn-secondary">Analytics</a>
+            <a th:href="@{/add}" class="btn btn-primary">+ Add Expense</a>
+        </div>
+    </div>
+
+    <div th:if="${successMessage}" class="alert alert-success" role="status" th:text="${successMessage}"></div>
+
+    <section class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-label" th:text="${hasFilters ? 'Filtered Total' : 'Total Spent'}">Total Spent</div>
+            <div class="kpi-value">₹<span th:text="${#numbers.formatDecimal(total, 1, 'COMMA', 2, 'POINT')}">0.00</span></div>
+            <div class="kpi-sub" th:text="${hasFilters ? 'Matching current filters' : 'All recorded expenses'}">All recorded expenses</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Transactions</div>
+            <div class="kpi-value" th:text="${totalCount}">0</div>
+            <div class="kpi-sub">Total matching records</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Average Expense</div>
+            <div class="kpi-value">₹<span th:text="${#numbers.formatDecimal(average, 1, 'COMMA', 2, 'POINT')}">0.00</span></div>
+            <div class="kpi-sub">Per transaction</div>
+        </div>
+    </section>
+
+    <section class="card">
+        <form method="get" th:action="@{/}" class="toolbar">
+            <div class="field">
+                <label for="f-keyword">Search</label>
+                <input id="f-keyword" type="text" name="keyword" class="input"
+                       placeholder="Description or category..." th:value="${keyword}">
+            </div>
+            <div class="field">
+                <label for="f-category">Category</label>
+                <select id="f-category" name="category" class="select">
+                    <option value="">All categories</option>
+                    <option th:each="cat : ${categories}" th:value="${cat}" th:text="${cat}"
+                            th:selected="${cat == category}"></option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="f-from">From</label>
+                <input id="f-from" type="date" name="from" class="input" th:value="${from}">
+            </div>
+            <div class="field">
+                <label for="f-to">To</label>
+                <input id="f-to" type="date" name="to" class="input" th:value="${to}">
+            </div>
+            <div class="field">
+                <label for="f-sort">Sort by</label>
+                <select id="f-sort" name="sort" class="select">
+                    <option value="date" th:selected="${sort == 'date'}">Date</option>
+                    <option value="amount" th:selected="${sort == 'amount'}">Amount</option>
+                    <option value="category" th:selected="${sort == 'category'}">Category</option>
+                    <option value="description" th:selected="${sort == 'description'}">Description</option>
+                </select>
+            </div>
+            <div style="display:flex; gap:0.4rem;">
+                <button type="submit" class="btn btn-primary">Apply</button>
+                <a th:if="${hasFilters}" th:href="@{/}" class="btn btn-secondary">Clear</a>
+            </div>
+        </form>
+
+        <div th:if="${#lists.isEmpty(expenses)}" class="empty-state">
+            <h3 th:text="${hasFilters ? 'No expenses match your filters' : 'No expenses recorded yet'}">No expenses yet</h3>
+            <p th:text="${hasFilters ? 'Try clearing or widening your search criteria.' : 'Add your first expense to start tracking your spending.'}"></p>
+            <a th:if="${hasFilters}" th:href="@{/}" class="btn btn-secondary btn-sm">Clear filters</a>
+            <a th:unless="${hasFilters}" th:href="@{/add}" class="btn btn-primary btn-sm">+ Add Expense</a>
+        </div>
+
+        <div th:unless="${#lists.isEmpty(expenses)}" class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th>Description</th>
+                    <th>Category</th>
+                    <th>Date</th>
+                    <th style="text-align:right;">Amount</th>
+                    <th style="text-align:right;">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="expense : ${expenses}">
+                    <td style="font-weight:500;" th:text="${expense.description}">Sample</td>
+                    <td><span class="pill" th:text="${expense.category}">Food</span></td>
+                    <td class="tabular" th:text="${#temporals.format(expense.date, 'MMM dd, yyyy')}">Jan 01, 2026</td>
+                    <td class="amount-cell" style="text-align:right;">
+                        ₹<span th:text="${#numbers.formatDecimal(expense.amount, 1, 'COMMA', 2, 'POINT')}">0.00</span>
+                    </td>
+                    <td style="text-align:right;">
+                        <div class="row-actions">
+                            <a th:href="@{/edit/{id}(id=${expense.id})}" class="btn btn-secondary btn-sm">Edit</a>
+                            <form th:action="@{/delete/{id}(id=${expense.id})}" method="post" style="display:inline;"
+                                  onsubmit="return confirm('Delete this expense permanently?');">
+                                <button type="submit" class="btn btn-danger-outline btn-sm">Delete</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div th:if="${expensePage.totalPages > 1}" class="pagination">
+            <span class="tabular">
+                Page <strong th:text="${expensePage.number + 1}">1</strong>
+                of <strong th:text="${expensePage.totalPages}">1</strong>
+                (<span th:text="${expensePage.totalElements}">0</span> records)
+            </span>
+            <div class="pagination-controls">
+                <a th:if="${expensePage.hasPrevious()}" class="btn btn-secondary btn-sm"
+                   th:href="@{/(page=${expensePage.number - 1}, keyword=${keyword}, category=${category}, from=${from}, to=${to}, sort=${sort}, dir=${dir})}">
+                    ← Previous
+                </a>
+                <a th:if="${expensePage.hasNext()}" class="btn btn-secondary btn-sm"
+                   th:href="@{/(page=${expensePage.number + 1}, keyword=${keyword}, category=${category}, from=${from}, to=${to}, sort=${sort}, dir=${dir})}">
+                    Next →
+                </a>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer class="footer">
+    ExpenseFlow · Spring Boot · JPA · Thymeleaf · REST API available at <code>/api/expenses</code>
+</footer>
+
+<script th:src="@{/js/theme.js}"></script>
+</body>
+</html>

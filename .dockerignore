@@ -1,0 +1,10 @@
+target/
+.git/
+.idea/
+*.iml
+data/
+.env
+.env.*
+!.env.example
+README.md
+HELP.md

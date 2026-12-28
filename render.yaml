@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: expenseflow-tracker
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: APP_SEED_SAMPLE_DATA
+        value: "true"
+      # Optional: attach a PostgreSQL or MySQL database URL for persistent cloud storage.
+      # Without SPRING_DATASOURCE_URL, runs zero-config H2 seeded with realistic demo expenses.
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false

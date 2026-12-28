@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${isEdit ? 'Edit Expense — ExpenseFlow' : 'Add Expense — ExpenseFlow'}">Expense Form</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<nav class="navbar">
+    <div class="navbar-inner">
+        <a th:href="@{/}" class="brand">
+            <span class="brand-badge">₹</span>
+            <span>ExpenseFlow</span>
+        </a>
+        <div class="nav-links">
+            <a th:href="@{/}" class="nav-link">Expenses</a>
+            <a th:href="@{/dashboard}" class="nav-link">Dashboard</a>
+            <button type="button" class="theme-btn" onclick="toggleTheme()" aria-label="Toggle dark mode">Theme</button>
+        </div>
+    </div>
+</nav>
+
+<main class="container container-sm">
+    <div class="page-header">
+        <div>
+            <h1 th:text="${isEdit ? 'Edit Expense' : 'Add Expense'}">Add Expense</h1>
+            <p>All amounts are stored with exact two-decimal precision.</p>
+        </div>
+    </div>
+
+    <div class="card">
+        <form th:action="@{/save}" th:object="${expense}" method="post" novalidate>
+            <input type="hidden" th:field="*{id}"/>
+
+            <div class="card-body form-stack">
+                <div class="field">
+                    <label for="description">Description *</label>
+                    <input id="description" type="text" th:field="*{description}" class="input"
+                           th:classappend="${#fields.hasErrors('description')} ? ' input-invalid'"
+                           placeholder="e.g. Weekly groceries" maxlength="120" required>
+                    <span class="field-error" th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></span>
+                </div>
+
+                <div class="grid-2" style="margin-bottom:0;">
+                    <div class="field">
+                        <label for="amount">Amount (₹) *</label>
+                        <input id="amount" type="number" step="0.01" min="0.01" th:field="*{amount}" class="input tabular"
+                               th:classappend="${#fields.hasErrors('amount')} ? ' input-invalid'"
+                               placeholder="0.00" required>
+                        <span class="field-error" th:if="${#fields.hasErrors('amount')}" th:errors="*{amount}"></span>
+                    </div>
+
+                    <div class="field">
+                        <label for="date">Date *</label>
+                        <input id="date" type="date" th:field="*{date}" class="input"
+                               th:classappend="${#fields.hasErrors('date')} ? ' input-invalid'" required>
+                        <span class="field-error" th:if="${#fields.hasErrors('date')}" th:errors="*{date}"></span>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="category">Category *</label>
+                    <select id="category" th:field="*{category}" class="select"
+                            th:classappend="${#fields.hasErrors('category')} ? ' input-invalid'" required>
+                        <option value="" disabled>Select category</option>
+                        <option th:each="cat : ${categories}" th:value="${cat}" th:text="${cat}"></option>
+                    </select>
+                    <span class="field-error" th:if="${#fields.hasErrors('category')}" th:errors="*{category}"></span>
+                </div>
+            </div>
+
+            <div class="card-footer">
+                <a th:href="@{/}" class="btn btn-secondary">Cancel</a>
+                <button type="submit" class="btn btn-primary" th:text="${isEdit ? 'Save Changes' : 'Add Expense'}">Save</button>
+            </div>
+        </form>
+    </div>
+</main>
+
+<script th:src="@{/js/theme.js}"></script>
+</body>
+</html>

@@ -4,8 +4,10 @@ A production-ready personal expense tracking and analytics web application built
 
 ## Live Demo
 
-- **Web App & API (Render):** _Add your deployed Render URL here once live_
-- **Health Check:** `<LIVE_URL>/actuator/health`
+- **Web App & API (Render):** https://expenseflow-tracker.onrender.com
+- **Dashboard:** https://expenseflow-tracker.onrender.com/dashboard
+- **Monthly Budgets:** https://expenseflow-tracker.onrender.com/budgets
+- **Health Check:** https://expenseflow-tracker.onrender.com/actuator/health
 
 ## Screenshots
 
